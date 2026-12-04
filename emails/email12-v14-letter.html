@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+
+  <meta name="theme-color" content="#00234B">
+
+
+
+
+
+
+  <title>A Letter to Families — Rosewood College</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Playfair+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --navy: #00234B;
+      --navy-deep: #001530;
+      --red: #C8102E;
+      --gold: #E8A020;
+      --cream: #F8F6F1;
+      --ink: #26364A;
+      --muted: #66758A;
+      --line: #E5DED2;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      background: var(--cream);
+      color: var(--ink);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.75;
+    }
+
+    a { color: inherit; }
+
+    .topbar {
+      background: var(--navy-deep);
+      color: #fff;
+      border-bottom: 4px solid var(--red);
+    }
+
+    .topbar-inner {
+      width: min(1120px, calc(100% - 40px));
+      min-height: 82px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      text-decoration: none;
+    }
+
+    .brand img {
+      display: block;
+      width: 214px;
+      max-width: 100%;
+      height: auto;
+    }
+
+    .return-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: rgba(255, 255, 255, .88);
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .return-link:hover { color: var(--gold); }
+
+    .return-link:focus-visible,
+    .button:focus-visible {
+      outline: 3px solid var(--gold);
+      outline-offset: 4px;
+      border-radius: 4px;
+    }
+
+    main {
+      width: min(900px, calc(100% - 32px));
+      margin: 48px auto 64px;
+    }
+
+    .letter-shell {
+      overflow: hidden;
+      background: #fff;
+      border: 1px solid rgba(0, 35, 75, .09);
+      border-radius: 8px;
+      box-shadow: 0 18px 55px rgba(0, 35, 75, .12);
+    }
+
+    .letter-heading {
+      position: relative;
+      padding: 30px 64px 28px;
+      background: var(--navy);
+      color: #fff;
+      text-align: center;
+    }
+
+    .letter-heading::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: 0;
+      width: 84px;
+      height: 4px;
+      transform: translateX(-50%);
+      background: var(--gold);
+    }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      color: var(--gold);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+    }
+
+    h1, h2 {
+      font-family: "Playfair Display", Georgia, serif;
+      color: var(--navy);
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      color: #fff;
+      font-size: clamp(34px, 6vw, 48px);
+      line-height: 1.08;
+    }
+
+    .byline {
+      margin: 0;
+      color: rgba(255, 255, 255, .75);
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: 17px;
+    }
+
+    .letter-tools {
+      padding: 14px 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      background: #FCFBF8;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .read-time {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 42px;
+      padding: 10px 18px;
+      border: 2px solid var(--navy);
+      border-radius: 5px;
+      color: var(--navy);
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      transition: background-color .2s ease, color .2s ease;
+    }
+
+    .button:hover { background: var(--navy); color: #fff; }
+
+    article {
+      padding: 34px 70px 56px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 18px;
+      line-height: 1.82;
+    }
+
+    .letterhead {
+      margin: 0 0 28px;
+      padding: 0 0 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 28px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .letterhead-emblem {
+      display: block;
+      width: 64px;
+      height: auto;
+      flex: 0 0 auto;
+    }
+
+    .letter-address {
+      margin: 0;
+      color: var(--muted);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 12px;
+      line-height: 1.65;
+      text-align: right;
+    }
+
+    article p { margin: 0 0 20px; }
+
+    article h2 {
+      margin: 38px 0 14px;
+      font-size: 25px;
+      line-height: 1.25;
+    }
+
+    .salutation { color: var(--navy); font-weight: 700; }
+
+    .signature {
+      margin-top: 38px;
+      padding-top: 30px;
+      border-top: 1px solid var(--line);
+    }
+
+    .signature strong {
+      color: var(--navy);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .chair-signature-frame {
+      width: 190px;
+      height: 50px;
+      margin: -5px 0 9px;
+      overflow: hidden;
+    }
+
+    .chair-signature {
+      display: block;
+      width: 190px;
+      height: auto;
+      transform: translateY(-29px);
+    }
+
+    .signature small {
+      display: block;
+      color: var(--muted);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .closing-actions {
+      padding: 30px 64px 34px;
+      background: var(--navy);
+      color: #fff;
+      text-align: center;
+    }
+
+    .closing-actions p {
+      margin: 0 0 18px;
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: 19px;
+    }
+
+    .closing-links {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 22px;
+    }
+
+    .closing-links a {
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      text-underline-offset: 4px;
+    }
+
+    .closing-links a:hover { color: var(--gold); }
+
+    footer {
+      padding: 26px 20px 34px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.65;
+      text-align: center;
+    }
+
+    @media (max-width: 680px) {
+      .topbar-inner {
+        width: min(100% - 28px, 1120px);
+        min-height: 72px;
+      }
+
+      .brand img { width: 160px; }
+      main { width: min(100% - 20px, 900px); margin: 22px auto 38px; }
+      .letter-heading { padding: 24px 22px 23px; }
+      .letter-tools { padding: 12px 20px; gap: 12px; }
+      .button { min-height: 38px; padding: 8px 13px; }
+      article { padding: 28px 26px 42px; font-size: 16px; line-height: 1.75; }
+      .letterhead { margin-bottom: 24px; padding-bottom: 18px; gap: 18px; }
+      .letterhead-emblem { width: 54px; }
+      .letter-address { font-size: 11px; text-align: right; }
+      article h2 { margin-top: 31px; font-size: 22px; }
+      .closing-actions { padding: 28px 24px 31px; }
+      .closing-links { flex-direction: column; gap: 13px; }
+    }
+
+    @media print {
+      body { background: #fff; }
+      .topbar, .letter-tools, .closing-actions, footer { display: none; }
+      main { width: 100%; margin: 0; }
+      .letter-shell { border: 0; box-shadow: none; }
+      .letter-heading { background: #fff; color: var(--navy); padding-top: 12px; }
+      .letter-heading h1 { color: var(--navy); }
+      .byline { color: var(--muted); }
+      article { padding: 34px 42px; font-size: 12pt; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .button { transition: none; }
+    }
+  </style>
+
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="https://ffe.org.au/" aria-label="Families for Education home">
+        <img src="https://ffe.org.au/img/LogoText.png" alt="Families for Education">
+      </a>
+      <a class="return-link" href="https://ffe.org.au/emails/email12-v14-cover.html" aria-label="Return to the accompanying email">
+        <span aria-hidden="true">&larr;</span><span>Back to email</span>
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <div class="letter-shell">
+      <header class="letter-heading">
+        <p class="eyebrow">Rosewood College &middot; December 2026</p>
+        <h1>A Letter to Families</h1>
+        <p class="byline">Andrew Sciberras<br>Chairman</p>
+      </header>
+
+      <div class="letter-tools">
+        <p class="read-time">Approximately 2 minutes to read</p>
+        <a class="button" href="https://ffe.org.au/emails/email12-v14-board-letter.pdf" target="_blank" rel="noopener" aria-label="Download the original letter as a PDF">Original PDF &darr;</a>
+      </div>
+
+      <article aria-label="Letter from the Chairman">
+        <div class="letterhead">
+          <img class="letterhead-emblem" src="https://ffe.org.au/img/rosewood-emblem-corrected-transparent.png" alt="Rosewood College emblem">
+          <p class="letter-address">
+            <strong>Rosewood College</strong><br>
+            178-202 Highett Road, Melton<br>
+            <a href="mailto:info@ffe.org.au">info@ffe.org.au</a><br>
+            <a href="https://ffe.org.au/">ffe.org.au</a>
+          </p>
+        </div>
+
+<p class="salutation">Dear families and friends,</p>
+<p>On behalf of the Board, I am writing to inform you that Rosewood College will not open in 2027. Our intended opening year is now 2028, subject to securing the necessary approvals and completing our preparations.</p>
+<p>We know this is disappointing news, particularly for families who had planned for their children to join Rosewood next year. A number of the Board Members also had children enrolled for next year, so we share equally the reception of this news. We have been in personal contact with each of these families, and through those conversations I have heard how much this opening means to them. We remain committed to supporting them as they consider their schooling arrangements for 2027.</p>
+<p>We are awaiting the formal written outcome of the Victorian Registration and Qualifications Authority’s (VRQA) assessment. This will inform our next steps as we continue working towards registration and preparing our campus for an intended 2028 opening.</p>
+<p>Our work towards opening Rosewood continues. We will use the coming year to progress our campus preparations and the work required for registration, with the aim of providing a strong foundation for our intended 2028 opening.</p>
+<p>We will continue progressing our campus construction plans in January as we prepare for an intended 2028 opening at our initial campus at Cobblebank. Throughout 2027, we also look forward to bringing our Rosewood community together and keeping families informed of our progress.</p>
+<p>Our commitment remains to a school grounded in the Catholic faith, where children grow in character and learning in partnership with their parents. Thank you for your trust, prayers and dedication to this shared vision.</p>
+<div class="signature"><p>Yours sincerely,</p><div class="chair-signature-frame"><img class="chair-signature" src="https://ffe.org.au/img/andrew-sciberras-signature.png" alt="Signature of Andrew Sciberras"></div><p><strong>Andrew Sciberras</strong><br><strong>Chairman</strong><br><strong>Families for Education Ltd</strong><small>(Governing authority of Rosewood College)</small></p></div>
+      </article>
+
+      <section class="closing-actions" aria-label="Letter actions">
+        <p>Return to the accompanying email</p>
+        <div class="closing-links">
+          <a href="https://ffe.org.au/emails/email12-v14-cover.html">&larr; Return to the email</a>
+          <a href="https://ffe.org.au/emails/email12-v14-board-letter.pdf" target="_blank" rel="noopener">Download the original PDF &rarr;</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    Families for Education Ltd is the governing authority for Rosewood College &middot; ABN 27 689 015 085 &middot; ACN 689 015 085<br>
+    School opening is subject to registration with the Victorian Registration and Qualifications Authority (VRQA).
+  </footer>
+</body>
+</html>
