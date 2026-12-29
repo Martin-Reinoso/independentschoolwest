@@ -361,7 +361,7 @@
       heading.textContent = student.label;
       const list = document.createElement("dl");
       const entries = [
-        ["Founding-year tuition reduction for 2027", formatReduction(student.foundationDiscountCents)],
+        ["Founding-year tuition reduction for 2028", formatReduction(student.foundationDiscountCents)],
         ["Sibling reduction", formatReduction(student.siblingDiscountCents)],
         ["Bond reduction", formatReduction(student.bondDiscountCents)],
         ["Annual reduction", formatReduction(student.annualDiscountCents)],
@@ -590,7 +590,7 @@
       renderEstimate();
       showStep(4, { focus: false });
       focusHeading(4);
-      announce("Your 2027 planning estimate is ready. Annual fees, the refundable bond and the combined amount are shown separately.");
+      announce("Your 2028 planning estimate is ready. Annual fees, the refundable bond and the combined amount are shown separately.");
     }
 
     function resetPlanner() {

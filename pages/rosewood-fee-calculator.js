@@ -222,7 +222,7 @@
       elements.paymentSchedule.replaceChildren();
       elements.paymentSchedule.append(makeScheduleRow(
         "Refundable family bond",
-        "Due at enrolment / start of 2027",
+        "Due at enrolment / start of 2028",
         result.bondDueCents
       ));
       if (result.payment === "annual") {

@@ -1166,7 +1166,7 @@ tbody tr:last-child td { border-bottom: 0; }
   body.has-completed-estimate .estimate { display: block !important; }
   .planner-app { width: 100%; max-width: none; padding: 0; }
   .estimate-intro { margin-bottom: .7rem; }
-  .estimate-intro::before { content: "Rosewood College - 2027 Fee Planning Estimate"; display: block; margin-bottom: .5rem; color: #15233b; font: 600 22pt Baskerville, Georgia, serif; }
+  .estimate-intro::before { content: "Rosewood College - 2028 Fee Planning Estimate"; display: block; margin-bottom: .5rem; color: #15233b; font: 600 22pt Baskerville, Georgia, serif; }
   .estimate-intro > div:first-child .eyebrow,
   .estimate-intro h2 { display: none; }
   .estimate-intro > div:first-child > p:last-child { margin: 0; }

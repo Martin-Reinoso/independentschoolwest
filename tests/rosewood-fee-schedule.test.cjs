@@ -14,10 +14,18 @@ const calculatorV2 = fs.readFileSync(path.join(repoRoot, "pages/rosewood-fee-cal
 const homepage = fs.readFileSync(path.join(repoRoot, "index.html"), "utf8");
 const sitemap = fs.readFileSync(path.join(repoRoot, "sitemap.xml"), "utf8");
 
-assert.match(schedule, /<title>2027 Fee Schedule \| Rosewood College<\/title>/);
+assert.match(schedule, /<title>2028 Fee Schedule \| Rosewood College<\/title>/);
+const feePdf = "Files/Fees/Rosewood-College-2028-Fee-Schedule.pdf";
+assert.ok(schedule.includes(`href="../${feePdf}"`));
+assert.ok(fs.existsSync(path.join(repoRoot, feePdf)));
+for (const page of [schedule, calculator, calculatorV2]) {
+  assert.match(page, /Prep to Year 6/);
+  assert.match(page, /proposed 2028 opening in Cobblebank is subject to regulatory approvals/);
+  assert.doesNotMatch(page, /2027|Prep to (?:Grade|Year) [45]/);
+}
 assert.match(schedule, /rel="canonical" href="https:\/\/ffe\.org\.au\/pages\/rosewood-fee-schedule\.html"/);
 assert.doesNotMatch(schedule, /noindex/);
-assert.match(schedule, /\$1,000[\s\S]+founding-year tuition reduction for every Prep to Grade 5 student enrolled in 2027/);
+assert.match(schedule, /\$1,000[\s\S]+founding-year tuition reduction for every Prep to Year 6 student enrolled in 2028/);
 assert.doesNotMatch(schedule, /Each reduction builds on the one before it/);
 assert.doesNotMatch(schedule, /class="section discount-order"/);
 assert.doesNotMatch(schedule, /Second child · Option B for siblings · annual payment/);

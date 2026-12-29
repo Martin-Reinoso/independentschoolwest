@@ -93,13 +93,13 @@ const legacyPaymentHistoryInput = calculator.calculateFamily({
   payment: "annual",
   bondAlreadyPaidCents: 1000000
 });
-assert.equal(legacyPaymentHistoryInput.bondAlreadyPaidCents, 0, "The 2027 calculator must not use payment-history input");
+assert.equal(legacyPaymentHistoryInput.bondAlreadyPaidCents, 0, "The 2028 calculator must not use payment-history input");
 assert.equal(legacyPaymentHistoryInput.bondDueCents, 2000000);
 assert.equal(legacyPaymentHistoryInput.firstYearCommitmentCents, 3182106);
 
 const fiveChildren = calculator.calculateFamily({ children: 5, bond: "a", payment: "annual" });
 assert.equal(fiveChildren.students[4].netTuitionCents, 0, "Fifth-child tuition must remain zero");
-assert.equal(fiveChildren.students[4].foundationDiscountCents, 100000, "Every 2027 student receives the Foundation reduction before percentage reductions");
+assert.equal(fiveChildren.students[4].foundationDiscountCents, 100000, "Every 2028 student receives the Foundation reduction before percentage reductions");
 assert.equal(fiveChildren.students[4].siblingDiscountCents, 599000, "The fifth-child sibling reduction clears the tuition remaining after the Foundation reduction");
 assert.equal(fiveChildren.students[4].annualFeeCents, 91000, "Fifth child still pays the resource levy");
 
@@ -141,6 +141,6 @@ const css = fs.readFileSync(path.join(__dirname, "../pages/rosewood-fee-calculat
 const browserJs = fs.readFileSync(path.join(__dirname, "../pages/rosewood-fee-calculator.js"), "utf8");
 assert.doesNotMatch(html, /already (?:been )?paid|id="bond-paid"|bond-paid-help/i);
 assert.doesNotMatch(css, /bond-paid-field/);
-assert.match(browserJs, /"Refundable family bond",\s*"Due at enrolment \/ start of 2027",\s*result\.bondDueCents/);
+assert.match(browserJs, /"Refundable family bond",\s*"Due at enrolment \/ start of 2028",\s*result\.bondDueCents/);
 
 console.log("Rosewood fee calculator tests passed.");

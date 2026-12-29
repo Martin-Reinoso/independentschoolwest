@@ -48,7 +48,7 @@ assert.equal(crypto.createHash('sha256').update(previous).digest('hex'),'acb6b92
     assert((await page.locator('.back-link').getAttribute('href')).endsWith('/email09-v2.html'));
     await page.goto(`${base}/family-evening/presentation/?from=https://example.com`);
     await page.locator('#controls').waitFor({state:'visible'});
-    assert((await page.locator('.back-link').getAttribute('href')).endsWith('/email09.html'));
+    assert((await page.locator('.back-link').getAttribute('href')).endsWith('/email09-v5.html'));
     console.log('PASS all destinations, original email unchanged, safe viewer return links');
   }finally{await browser.close();await api.dispose();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
