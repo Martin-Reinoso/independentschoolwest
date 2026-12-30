@@ -219,6 +219,7 @@ function signingTokenFrom(message) {
 
 function validSubmissionValues(permission) {
   const values = Object.fromEntries(APPLICATION_V7_REQUIRED_FIELDS.map(field => [field, "Synthetic"]));
+  Object.assign(values, { entry_year: "2028", entry_level: "Year 6", student_dob: "2016-04-22" });
   values.application_signature_ip = ["Confirmed"];
   values.application_signature_terms = ["Confirmed"];
   values.application_signature_date = "1999-01-01";

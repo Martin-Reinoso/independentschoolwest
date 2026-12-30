@@ -639,18 +639,18 @@ test("an active older draft is upgraded once with every saved answer preserved",
   const requested = JSON.parse((await service(event("/v6/application/access/request-code", "POST", { invitationToken, email: "family@example.com" }))).body);
   const verified = JSON.parse((await service(event("/v6/application/access/verify-code", "POST", { invitationToken, challengeId: requested.challengeId, code: "123456" }))).body);
   const upgraded = store.applications.get(created.applicationId);
-  assert.equal(upgraded.formVersion, currentFormDefinition("application").formVersion);
+  assert.equal(upgraded.formVersion, "rosewood-application-2026.38");
   assert.equal(upgraded.values.student_first, "Avery");
   assert.equal(upgraded.values.legacy_removed_question, "Preserve this answer");
   assert.equal(upgraded.values.reports_attached, "N/A");
   assert.equal(upgraded.values.medicare_expiry, "2029-07");
   assert.equal(upgraded.values.future_sibling_count, "7");
-  assert.equal(verified.context.formVersion, currentFormDefinition("application").formVersion);
+  assert.equal(verified.context.formVersion, "rosewood-application-2026.38");
   assert.equal((await store.listApplicationRevisions(created.applicationId))[0].kind, "form_definition_upgraded");
   assert.ok(store.audit.some(eventRecord => eventRecord.type === "application.form_definition_upgraded"));
 });
 
-test("an active V14 draft adopts the current contract without transforming its family answers", async () => {
+test("an active V14 draft adopts the previous production contract without transforming its family answers", async () => {
   const { service, store } = staffService();
   const created = await createApplicationInvitation({ store, recipientEmail: "family@example.com", firstName: "Alex", applicationUrl: "https://ffe.org.au/form", clock });
   const v14 = getFormDefinition("application", "rosewood-application-2026.14");
@@ -878,7 +878,7 @@ test("family review updates group sibling applications and send separate private
   const first = store.applications.get(created.applicationId);
   const second = { ...structuredClone(first), id: "app-synthetic-sibling", studentId: "student-synthetic-sibling", values: { ...first.values, student_first: "Bailey", student_last: "Example", entry_year: "2029", entry_level: "Year 3", app_guardian_0_first: "Alex", app_guardian_0_last: "Example" } };
   const sharedControls = [{ guardianId: "guardian-secondary", name: "Jordan Example", currentEmail: "secondary+synthetic@example.com", contactPermission: true }];
-  store.applications.set(first.id, { ...first, status: "submitted", reference: "APP-SYNTHETIC-1", values: { ...first.values, student_first: "Avery", student_last: "Example", entry_year: "2027", entry_level: "Foundation (Prep)", app_guardian_0_first: "Alex", app_guardian_0_last: "Example" }, signerControls: sharedControls });
+  store.applications.set(first.id, { ...first, status: "submitted", reference: "APP-SYNTHETIC-1", values: { ...first.values, student_first: "Avery", student_last: "Example", entry_year: "2028", entry_level: "Foundation (Prep)", app_guardian_0_first: "Alex", app_guardian_0_last: "Example" }, signerControls: sharedControls });
   store.applications.set(second.id, { ...second, status: "submitted", reference: "APP-SYNTHETIC-2", signerControls: structuredClone(sharedControls) });
   const sessionToken = await staffSession(service);
   const selection = { templateId: "application_review_update", applicationIds: [first.id, second.id], recipientEmails: ["primary+synthetic@example.com", "secondary+synthetic@example.com"] };
@@ -893,9 +893,11 @@ test("family review updates group sibling applications and send separate private
   const preview = JSON.parse(previewResponse.body).preview;
   assert.equal(preview.variant, "mixed_entry");
   assert.equal(preview.copies.length, 2);
+  assert.doesNotMatch(preview.copies[0].text, /September|2027/);
+  assert.match(preview.copies[0].html, /campus readiness/);
   assert.ok(preview.copies.every(copy => !copy.subject.includes("Avery") && !copy.subject.includes("Bailey")));
-  assert.match(preview.copies[0].html, /Avery and Bailey/);
-  assert.match(preview.copies[0].text, /2027/);
+  assert.match(preview.copies[0].html, /Avery — Foundation.*2028.*Bailey — Year 3, 2029/);
+  assert.match(preview.copies[0].text, /2028/);
   assert.match(preview.copies[0].text, /2029/);
 
   const staleReviewResponse = await service(event("/v6/staff/family-messages/review", "POST", { ...selection, contentHash: "stale-synthetic-hash", confirmation: "Mark reviewed" }, sessionToken));
@@ -1058,4 +1060,34 @@ test("legacy expired and malformed invitations cannot request a code", async () 
     assert.equal(sent.length, 0);
     assert.equal(store.challenges.size, 0);
   }
+});
+
+test("opening an earlier intake preserves it, rejects silent deferral and starts siblings on the new contract", async () => {
+  const { service, store } = staffService();
+  const created = await createApplicationInvitation({ store, recipientEmail: "family@example.com", firstName: "Alex", applicationUrl: "https://ffe.org.au/form", clock });
+  const prior = getFormDefinition("application", "rosewood-application-2026.38");
+  const original = store.applications.get(created.applicationId);
+  const values = { ...original.values, student_first: "Avery", student_last: "Example", entry_year: "2027", entry_level: "Foundation" };
+  const before = { ...original, status: "in_progress", formVersion: prior.formVersion, formDefinitionHash: prior.definitionHash, values };
+  store.applications.set(original.id, structuredClone(before));
+  const invitationToken = new URL(created.invitationUrl).searchParams.get("invite");
+  const requested = JSON.parse((await service(event("/v6/application/access/request-code", "POST", { invitationToken, email: "family@example.com" }))).body);
+  const verified = JSON.parse((await service(event("/v6/application/access/verify-code", "POST", { invitationToken, challengeId: requested.challengeId, code: "123456" }))).body);
+  const selected = JSON.parse((await service(event("/v6/application/records/select", "POST", { applicationId: original.id }, verified.familySessionToken))).body);
+  assert.equal(selected.context.formVersion, prior.formVersion);
+  for (const patch of [{ entry_year: "2028" }, { entry_year: "" }, { entry_level: "Year 1" }]) {
+    const response = await service(event("/v6/application/draft", "PUT", { expectedRevision: selected.context.revision, values: patch, saveMode: "autosave" }, selected.sessionToken));
+    assert.equal(response.statusCode, 409);
+    assert.equal(JSON.parse(response.body).error, "HISTORICAL_ENTRY");
+  }
+  const sibling = JSON.parse((await service(event("/v6/application/records", "POST", { studentFirstName: "Bailey", studentLastName: "Example" }, verified.familySessionToken))).body);
+  assert.equal(sibling.context.formVersion, "rosewood-application-2026.40");
+  assert.equal(sibling.context.values.entry_year, undefined);
+  for (const patch of [{ entry_year: "2027" }, { entry_level: "Year 7" }, { student_dob: "2020-02-31" }]) {
+    const response = await service(event("/v6/application/draft", "PUT", { expectedRevision: sibling.context.revision, values: patch }, sibling.sessionToken));
+    assert.equal(response.statusCode, 422);
+  }
+  const saved = await service(event("/v6/application/draft", "PUT", { expectedRevision: sibling.context.revision, values: { entry_year: "2028", entry_level: "Year 6" } }, sibling.sessionToken));
+  assert.equal(saved.statusCode, 200);
+  assert.deepEqual(store.applications.get(original.id), before);
 });

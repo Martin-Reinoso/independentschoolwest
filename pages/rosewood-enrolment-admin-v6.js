@@ -755,7 +755,7 @@
       byId("forecast-note").textContent = "Existing application records remain available in the Applications tab.";
       return;
     }
-    [["Applications", forecast.totals.applications], ["Expected prospects", forecast.totals.expectedProspects], ["Possible prospects", forecast.totals.possibleProspects], ["Other active prospects", forecast.totals.otherProspects], ["Potential students", forecast.totals.potentialTotal]].forEach(([label, value]) => {
+    [["2028 potential", forecast.openingPotential ?? "—"], ["Applications (all years)", forecast.totals.applications], ["Expected prospects", forecast.totals.expectedProspects], ["Possible prospects", forecast.totals.possibleProspects], ["Other active prospects", forecast.totals.otherProspects], ["Potential (all years)", forecast.totals.potentialTotal]].forEach(([label, value]) => {
       const card = element("article", "forecast-total");
       card.append(element("span", "", label), element("strong", "", String(value)));
       totals.append(card);
@@ -776,7 +776,7 @@
       row.append(cell);
       body.append(row);
     }
-    byId("forecast-note").textContent = `${forecast.linkedProspectChildren} linked prospective ${forecast.linkedProspectChildren === 1 ? "child is" : "children are"} excluded from prospect counts to prevent double counting.`;
+    byId("forecast-note").textContent = `The 2028 estimate includes only recorded 2028 entries. Other totals include all years, including historical applications. ${forecast.linkedProspectChildren} linked prospective ${forecast.linkedProspectChildren === 1 ? "child is" : "children are"} excluded from prospect counts to prevent double counting.`;
   }
 
   function addProspectChildRow(child = {}) {
@@ -797,15 +797,15 @@
     const year = document.createElement("input");
     year.className = "prospect-child-year";
     year.type = "number";
-    year.min = "2026";
+    year.min = child.entryYear && Number(child.entryYear) < 2028 ? child.entryYear : "2028";
     year.max = "2099";
     year.required = true;
-    year.value = child.entryYear || "2027";
+    year.value = child.entryYear || "2028";
     yearLabel.append(year);
     const levelLabel = element("label", "", "Intended entry level *");
     const level = document.createElement("select");
     level.className = "prospect-child-level";
-    ["Foundation (Prep)", "Year 1", "Year 2", "Year 3", "Year 4", "Year 5"].forEach(value => level.add(new Option(value, value)));
+    ["Foundation (Prep)", "Year 1", "Year 2", "Year 3", "Year 4", "Year 5", "Year 6"].forEach(value => level.add(new Option(value, value)));
     level.value = child.entryLevel || "Foundation (Prep)";
     levelLabel.append(level);
     const remove = element("button", "text-button danger-text", "Remove");

@@ -102,7 +102,7 @@ function validProspect(overrides = {}) {
     owner: "planner@ffe.org.au",
     nextFollowUp: "2026-09-10",
     notes: "Synthetic planning note only.",
-    children: [{ name: "Synthetic Planning Child", entryYear: "2027", entryLevel: "Foundation (Prep)" }],
+    children: [{ name: "Synthetic Planning Child", entryYear: "2028", entryLevel: "Foundation (Prep)" }],
     ...overrides
   };
 }
@@ -166,7 +166,9 @@ test("prospect validation requires explicit permission, email and a child cohort
     [{ contactPermission: null }, "CONTACT_PERMISSION_REQUIRED"],
     [{ email: "not-an-email" }, "INVALID_EMAIL"],
     [{ children: [] }, "PROSPECT_CHILD_REQUIRED"],
-    [{ children: [{ entryYear: "2027", entryLevel: "Year 6" }] }, "INVALID_ENTRY_LEVEL"]
+    [{ children: [{ entryYear: "2027", entryLevel: "Year 5" }] }, "INVALID_ENTRY_YEAR"],
+    [{ children: [{ entryYear: "20280", entryLevel: "Year 6" }] }, "INVALID_ENTRY_YEAR"],
+    [{ children: [{ entryYear: "2028", entryLevel: "Year 7" }] }, "INVALID_ENTRY_LEVEL"]
   ]) {
     const response = await service(event("/v6/staff/prospects", "POST", validProspect(overrides)));
     assert.equal(response.statusCode, 422);
@@ -215,4 +217,10 @@ test("archiving preserves the record and removes it from active forecasting", as
   const cohortResponse = await service(event("/v6/staff/cohort-planning"));
   const cohort = JSON.parse(cohortResponse.body);
   assert.equal(cohort.forecast.totals.potentialTotal, 0);
+});
+
+test("staff can add a Year 6 prospect for the opening intake", async () => {
+  const { service } = serviceFor();
+  const response = await service(event("/v6/staff/prospects", "POST", validProspect({ children: [{ name: "Avery Synthetic", entryYear: "2028", entryLevel: "Year 6" }] })));
+  assert.equal(response.statusCode, 200);
 });

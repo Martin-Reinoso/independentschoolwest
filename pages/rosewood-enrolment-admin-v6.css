@@ -231,7 +231,7 @@ button:disabled { cursor: not-allowed; opacity: .5; transform: none !important; 
 .forecast-intro { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
 .forecast-intro h3 { margin: 0 0 .3rem; font: 700 1.65rem var(--display); }
 .forecast-intro p:not(.eyebrow), .forecast-intro > span, .forecast-note { margin: 0; color: var(--ink-soft); font-size: .75rem; line-height: 1.5; }
-.forecast-totals { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .55rem; margin-bottom: 1rem; }
+.forecast-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; margin-bottom: 1rem; }
 .forecast-total { display: grid; gap: .35rem; padding: .8rem; background: #fff; border: 1px solid var(--line); border-radius: .65rem; }
 .forecast-total span { color: var(--ink-soft); font-size: .68rem; font-weight: 800; }
 .forecast-total strong { font: 700 1.8rem var(--display); }

@@ -9,7 +9,7 @@ export const OFFER_ASSET_HASHES = {
   "pages/rosewood-enrolment-offers-admin-v1.js": "0f5adcbf64877d102df4a1dda9be8b17ae6fd0b9fd9b037f79c022775728e067",
   "pages/rosewood-enrolment-v5.css": "ca05a7270013368efe0e13bb39c8417518e13430372f926b5959fe0b6e1fe881",
   "pages/rosewood-enrolment-v6.css": "cbcaab23c01798ca068370e9ccbfed074a4cc2ab830c161bc446ce2a2f402d98",
-  "pages/rosewood-enrolment-admin-v6.css": "efc086d3ec2e242a3a545232f054413595cc7b8fb03e40f4f90ba417bfcc3bfe",
+  "pages/rosewood-enrolment-admin-v6.css": "2ef8b71f992feec0b8e4cabddc1400baeea88845b571b10d2d30b2eee81e5c7e",
   "pages/rosewood-enrolment-acceptance-v1.css": "93cdea43dce679ed795194ce72f5e85c931dba9d9e547110b5ca110edb76a2dd",
   "pages/rosewood-enrolment-offer-policy-reader.js": "b83854986aa469b8e08de5c657cfa16ad9e631d8e509fdb00d7508ca2033b2e6"
 };

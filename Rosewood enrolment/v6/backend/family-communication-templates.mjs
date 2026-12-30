@@ -1,9 +1,14 @@
+import { OPENING_NOTICE } from "./entry-policy.mjs";
 import crypto from "node:crypto";
 
 export const FAMILY_COMMUNICATION_TEMPLATE = Object.freeze({
   id: "application_review_update",
   revision: "2026-09-03.1",
   label: "Application review update"
+});
+
+export const INTAKE_COMMUNICATION_TEMPLATE = Object.freeze({
+  ...FAMILY_COMMUNICATION_TEMPLATE, revision: "2026-12-30.1"
 });
 
 const SUBJECTS = Object.freeze({
@@ -35,10 +40,15 @@ function applicationVerb(count) {
   return count === 1 ? "has" : "have";
 }
 
-export function familyCommunicationVariant(applications) {
+export function familyCommunicationVariant(applications, newIntake = false) {
   const years = applications.map(application => Number(application.entryYear));
   if (!years.length || years.some(year => !Number.isInteger(year) || year < 2027 || year > 2100)) {
     return { variant: "", error: "Every selected application must have an entry year of 2027 or later before this template can be prepared." };
+  }
+  if (newIntake) {
+    if (years.every(year => year === 2028)) return { variant: "entry_2028", error: "" };
+    if (years.every(year => year > 2028)) return { variant: "later_entry", error: "" };
+    return { variant: "mixed_entry", error: "" };
   }
   if (years.every(year => year === 2027)) return { variant: "entry_2027", error: "" };
   if (years.every(year => year >= 2028)) return { variant: "later_entry", error: "" };
@@ -124,7 +134,7 @@ function plainText({ greeting, copy }) {
     "Rosewood College Enrolment Team",
     "",
     "This is a private enrolment message. If you did not expect it, please reply to enrolment@ffe.org.au.",
-    "Rosewood College's proposed opening in 2027 remains subject to completion of the school registration process."
+    copy.opening || "Rosewood College's proposed opening in 2027 remains subject to completion of the school registration process."
   ].join("\n");
 }
 
@@ -140,17 +150,29 @@ function htmlEmail({ greeting, copy }) {
 <tr><td class="mobile-pad" style="background-color:#FFFFFF;padding:36px 44px 27px;"><p style="font-family:Arial,Helvetica,sans-serif;font-size:10px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#C84A35;margin:0 0 10px;text-align:center;">${escapeHtml(copy.eyebrow)}</p><h1 class="mobile-title" style="font-family:Georgia,'Times New Roman',serif;font-size:32px;font-weight:700;line-height:1.18;color:#00234B;text-align:center;margin:0 0 25px;">${escapeHtml(copy.heading)}</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.75;color:#2D3748;margin:0 0 16px;">Dear ${escapeHtml(greeting)},</p>${paragraphs}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:23px 0;"><tr><td style="background-color:#F7F3EB;border-left:4px solid #D7A458;padding:18px 20px;"><p style="font-family:Arial,Helvetica,sans-serif;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#A84B34;margin:0 0 7px;">No action is required</p><p style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.7;color:#475569;margin:0;">${escapeHtml(copy.notice)}</p></td></tr></table>
 <h2 style="font-family:Georgia,'Times New Roman',serif;font-size:23px;font-weight:700;line-height:1.3;color:#00234B;margin:26px 0 10px;">${escapeHtml(copy.sectionHeading)}</h2>${sectionParagraphs}<p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.75;color:#2D3748;margin:0 0 25px;">In the meantime, please keep an eye on your inbox. If your contact details have changed since you submitted the application, please email us at <a href="mailto:enrolment@ffe.org.au" style="color:#A84B34;font-weight:700;text-decoration:underline;">enrolment@ffe.org.au</a>.</p><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.75;color:#2D3748;margin:0 0 4px;">Kind regards,</p><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:700;line-height:1.6;color:#00234B;margin:0;">Rosewood College Enrolment Team</p></td></tr>
-<tr><td class="mobile-pad" style="background-color:#F7F3EB;padding:22px 44px;border-top:1px solid #E4DED3;"><p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.65;color:#566070;margin:0 0 8px;">This is a private enrolment message. If you did not expect it, please reply to <a href="mailto:enrolment@ffe.org.au" style="color:#566070;font-weight:700;text-decoration:underline;">enrolment@ffe.org.au</a>.</p><p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.65;color:#718096;margin:0;">Rosewood College&rsquo;s proposed opening in 2027 remains subject to completion of the school registration process.</p></td></tr>
+<tr><td class="mobile-pad" style="background-color:#F7F3EB;padding:22px 44px;border-top:1px solid #E4DED3;"><p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.65;color:#566070;margin:0 0 8px;">This is a private enrolment message. If you did not expect it, please reply to <a href="mailto:enrolment@ffe.org.au" style="color:#566070;font-weight:700;text-decoration:underline;">enrolment@ffe.org.au</a>.</p><p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.65;color:#718096;margin:0;">${copy.opening ? escapeHtml(copy.opening) : "Rosewood College&rsquo;s proposed opening in 2027 remains subject to completion of the school registration process."}</p></td></tr>
 <tr><td align="center" style="background-color:#001530;padding:18px 30px;"><p style="font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.6;color:rgba(255,255,255,.55);margin:0;">Rosewood College &nbsp;&middot;&nbsp; An initiative of Families for Education Ltd</p></td></tr>
 </table></td></tr></table></body></html>`;
 }
 
-export function renderFamilyCommunication({ applications, recipient }) {
-  const { variant, error } = familyCommunicationVariant(applications);
+export function renderFamilyCommunication({ applications, recipient, newIntake = false }) {
+  const { variant, error } = familyCommunicationVariant(applications, newIntake);
   if (error) throw Object.assign(new Error(error), { status: 422, code: "FAMILY_TEMPLATE_UNAVAILABLE" });
-  const copy = messageCopy(variant, applications);
+  const copy = newIntake ? {
+    opening: OPENING_NOTICE,
+    eyebrow: "Rosewood College",
+    heading: "Your application update",
+    preheader: "The entry details recorded for your family",
+    paragraphs: [
+      "Thank you for your interest in Rosewood College. We have recorded the following requested entry details.",
+      ...applications.map(child => `${child.studentFirstName} — ${[child.entryLevel, child.entryYear].filter(Boolean).join(", ")}`)
+    ],
+    notice: "Please contact the College if your details have changed.",
+    sectionHeading: "Next steps",
+    sectionParagraphs: ["We will be in touch about the next steps. An application does not confirm a place or a commencement date."]
+  } : messageCopy(variant, applications);
   const greeting = String(recipient.name || "Parent/Guardian").trim().split(/\s+/)[0] || "Parent/Guardian";
-  const subject = SUBJECTS[variant];
+  const subject = newIntake ? "Your Rosewood College application update" : SUBJECTS[variant];
   const text = plainText({ greeting, copy });
   const html = htmlEmail({ greeting, copy });
   return { subject, text, html, preheader: copy.preheader, variant };

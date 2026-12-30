@@ -1,3 +1,4 @@
+import { ENTRY_POLICY, entryYearAllowed, previousIntake, entryErrors } from "./entry-policy.mjs";
 import crypto from "node:crypto";
 import { createEmailDeliveryPolicy, guardEmailOutboxStore, guardEmailSender } from "./email-delivery-policy.mjs";
 import { createOfferRoutes, offerTaskAccess } from "./offer-workflow.mjs";
@@ -6,8 +7,8 @@ import { activeInvitationAccess, invitationExpiryMs, invitationExpiryIso } from 
 import { APPLICATION_REQUEST_CONTRACT } from "./application-request-contract.mjs";
 import { COMMUNITY_ENQUIRY_CONTRACT } from "./community-enquiry-contract.mjs";
 import { buildApplicationReview } from "./application-review.mjs";
-import { applicationComplete, applicationInvitation, applicationOtp, applicationSubmitted, communityEnquiryNotification, eoiAcknowledgement, meetingBookingConfirmation, meetingBookingInvitation, offerOtp, signatureInvitation, signatureOtp, staffCaseEmail, staffOtp } from "./email-templates.mjs";
-import { FAMILY_COMMUNICATION_TEMPLATE, familyCommunicationContentHash, familyCommunicationVariant, renderFamilyCommunication } from "./family-communication-templates.mjs";
+import { withOpeningNotice, applicationComplete, applicationInvitation, applicationOtp, applicationSubmitted, communityEnquiryNotification, eoiAcknowledgement, meetingBookingConfirmation, meetingBookingInvitation, offerOtp, signatureInvitation, signatureOtp, staffCaseEmail, staffOtp } from "./email-templates.mjs";
+import { INTAKE_COMMUNICATION_TEMPLATE, FAMILY_COMMUNICATION_TEMPLATE, familyCommunicationContentHash, familyCommunicationVariant, renderFamilyCommunication } from "./family-communication-templates.mjs";
 import { currentFormDefinition, FORM_DEFINITIONS, getFormDefinition, recordFormReference } from "./form-definitions.mjs";
 import { CONTACT_PERMISSION_NO, CONTACT_PERMISSION_YES, SCHEMA_VERSION, contactPermissionAllowed, formReleaseAtLeast, normalizeEmail, safeText, sanitizeApplication, splitApplication, truthy, validateApplicationForSubmission, validateEoi } from "./schema.mjs";
 import { sheetOperation } from "./google-sheets.mjs";
@@ -27,7 +28,7 @@ const CASE_MESSAGE_PURPOSES = new Set(["missing_document", "replacement_document
 const FAMILY_COMMUNICATION_STATUSES = new Set(["submitted", "staff_review_required"]);
 const PROSPECT_PLANNING_STATUSES = new Set(["expected_to_apply", "possible", "future_intake", "research_needed", "not_proceeding"]);
 const PROSPECT_SOURCES = new Set(["known_family", "community_connection", "event", "website", "referral", "other"]);
-const PROSPECT_ENTRY_LEVELS = new Set(["Foundation (Prep)", "Year 1", "Year 2", "Year 3", "Year 4", "Year 5"]);
+const PROSPECT_ENTRY_LEVELS = new Set(["Foundation (Prep)", ...ENTRY_POLICY.levels.slice(1)]);
 const PROSPECT_WRITE_ROLES = ["admin", "admissions", "planning_editor"];
 const MEETING_INVITATION_LIFETIME_MS = 14 * 86400_000;
 const COMMUNITY_ENQUIRY_INTERESTS = new Set(COMMUNITY_ENQUIRY_CONTRACT.fields.find(field => field.id === "interest").options);
@@ -253,6 +254,8 @@ export function staffCohortForecast(applications = [], prospectFamilies = []) {
   return {
     unit: "student",
     rows: ordered,
+    openingYear: ENTRY_POLICY.firstYear,
+    openingPotential: ordered.filter(row => row.entryYear === String(ENTRY_POLICY.firstYear)).reduce((total, row) => total + row.potentialTotal, 0),
     totals: ordered.reduce((result, row) => ({ applications: result.applications + row.applications, expectedProspects: result.expectedProspects + row.expectedProspects, possibleProspects: result.possibleProspects + row.possibleProspects, otherProspects: result.otherProspects + row.otherProspects, potentialTotal: result.potentialTotal + row.potentialTotal }), { applications: 0, expectedProspects: 0, possibleProspects: 0, otherProspects: 0, potentialTotal: 0 }),
     linkedProspectChildren
   };
@@ -488,7 +491,7 @@ function prefillFromEoi(eoi) {
   const v = eoi.values;
   return {
     student_first: v.eoi_student_first, student_last: v.eoi_student_last, student_dob: v.eoi_dob, student_gender: v.eoi_gender,
-    student_religion: v.eoi_religion, entry_year: v.eoi_year, entry_level: v.eoi_level, current_school: v.eoi_current_school,
+    student_religion: v.eoi_religion, ...(entryYearAllowed(v.eoi_year) && ENTRY_POLICY.levels.includes(v.eoi_level) ? { entry_year: v.eoi_year, entry_level: v.eoi_level } : {}), current_school: v.eoi_current_school,
     current_level: v.eoi_current_year, additional_needs: v.eoi_needs, need_categories: v.eoi_need_category,
     app_guardian_0_title: v.eoi_title, app_guardian_0_first: v.eoi_first, app_guardian_0_last: v.eoi_last,
     app_guardian_0_email: v.eoi_email, app_guardian_0_mobile: v.eoi_mobile, app_guardian_0_relationship: v.eoi_relationship,
@@ -569,7 +572,7 @@ export async function createApplicationInvitation({ store, recipientEmail, first
   const studentLast = eoi?.values.eoi_student_last || "";
   const studentName = [studentFirst, studentLast].filter(Boolean).join(" ");
   const requested = source === "public_application_request";
-  const message = applicationInvitation({ firstName: displayFirst, studentName, entryLevel: eoi?.values.eoi_level || "", entryYear: eoi?.values.eoi_year || "", invitationUrl, expiresAt: null, linked: Boolean(eoi), requested });
+  const message = withOpeningNotice(applicationInvitation({ firstName: displayFirst, studentName, entryLevel: values.entry_level || "", entryYear: values.entry_year || "", invitationUrl, expiresAt: null, linked: Boolean(eoi), requested }), definition.formVersion);
   const audit = createAuditEvent({ workflow: "operations", recordId: applicationId, type: eoi ? "application.invited_from_eoi" : requested ? "application.request_link_invitation_created" : "application.invited_directly", at: createdAt, actorType: requested ? "public" : "staff", actorId: requested ? contactId : createdBy, details: { invitationId, sourceEoiId: sourceEoiId || null, invitationSource: source } });
   const operations = [
     sheetOperation("operations", "Contacts", { contact_id: contactId, email, first_name: displayFirst, last_name: displayLast, mobile_phone: eoi?.values.eoi_mobile || "", source: eoi ? "eoi" : requested ? "public_application_request" : "direct_invitation", created_at: eoi?.submittedAt || createdAt, updated_at: createdAt, schema_version: SCHEMA_VERSION }, ["contact_id"]),
@@ -752,7 +755,7 @@ export async function queueMissingGuardianSignatureInvitations({ store, applicat
     signatureTasks.push({ tokenHash: taskHash, applicationId: app.id, guardianId, guardianIndex: recipient.index, email: recipient.email, status: "invited", requestStatus: "pending", requestGenerated: true, requestSent: false, generation, revision: app.revision, revisionHash: app.revisionHash, createdAt: now, expiresAt: now + 14 * 86400_000, ttl: Math.floor((now + 30 * 86400_000) / 1000) });
     signerControls[recipient.index] = { ...signerControls[recipient.index], guardianId, guardianIndex: recipient.index, currentEmail: recipient.email, contactPermission: true, contactPermissionValue: CONTACT_PERMISSION_YES, signatureRequired: true, signatureStatus: "pending", taskTokenHash: taskHash, requestGenerated: true, requestSent: false, requestStatus: "pending", requestGeneration: generation, requestCreatedAt: createdAt };
     const signingUrl = `${signingPageUrl}?task=${encodeURIComponent(rawTask)}`;
-    emailEvents.push(emailOutbox({ to: recipient.email, ...signatureInvitation({ firstName: recipient.firstName, studentName: `${app.values.student_first} ${app.values.student_last}`, signingUrl }), tags: { workflow: "application", message_type: "signature_invitation", record_id: app.id }, _tracking: { kind: "signature_request", applicationId: app.id, guardianId, guardianIndex: recipient.index, taskTokenHash: taskHash } }, now));
+    emailEvents.push(emailOutbox({ to: recipient.email, ...withOpeningNotice(signatureInvitation({ firstName: recipient.firstName, studentName: `${app.values.student_first} ${app.values.student_last}`, signingUrl }), app.formVersion), tags: { workflow: "application", message_type: "signature_invitation", record_id: app.id }, _tracking: { kind: "signature_request", applicationId: app.id, guardianId, guardianIndex: recipient.index, taskTokenHash: taskHash } }, now));
   }
   const next = { ...app, signerControls, signatureControlRevision: Number(app.signatureControlRevision || 0) + 1, requiredSignatureCount: Math.max(Number(app.requiredSignatureCount || 0), signerControls.filter(control => control.signatureRequired).length), updatedAt: createdAt };
   const audit = createAuditEvent({ workflow: "application", recordId: app.id, invitationId: app.invitationId, type: "application.signature_invitations_recovered", at: createdAt, actorType: "staff", actorId, stage: "guardian_signatures", details: { queuedSignatureRequests: signatureTasks.length, revision: app.revision } });
@@ -1178,9 +1181,11 @@ export function createService({ store, artifacts, drive, sheets, mailer, slack =
       childIds.add(childId);
       const current = currentById.get(childId);
       const name = safeText(input?.name, 160);
-      const entryYear = safeText(input?.entryYear, 4);
+      const entryYear = safeText(input?.entryYear, 20);
       const entryLevel = safeText(input?.entryLevel, 80);
-      if (!/^20\d{2}$/.test(entryYear)) throw appError(422, "INVALID_ENTRY_YEAR", "Enter a four-digit intended entry year for each child.");
+      if (!entryYearAllowed(entryYear, 2099) && !(current && entryYear === current.entryYear && entryLevel === current.entryLevel)) {
+        throw appError(422, "INVALID_ENTRY_YEAR", "Select an intended entry year from 2028 to 2099. Keep earlier records at their recorded year and level.");
+      }
       if (!PROSPECT_ENTRY_LEVELS.has(entryLevel)) throw appError(422, "INVALID_ENTRY_LEVEL", "Select a valid intended entry level for each child.");
       return { id: childId, familyId, name, entryYear, entryLevel, linkedApplicationId: current?.linkedApplicationId || "", linkedAt: current?.linkedAt || "", linkedBy: current?.linkedBy || "", createdAt: current?.createdAt || savedAt, updatedAt: savedAt, revision: Number(current?.revision || 0) + 1 };
     });
@@ -1473,7 +1478,8 @@ export function createService({ store, artifacts, drive, sheets, mailer, slack =
       return yearOrder || left.studentName.localeCompare(right.studentName) || left.applicationId.localeCompare(right.applicationId);
     });
     if (applicationViews.some(application => !application.studentFirstName)) throw appError(422, "STUDENT_NAME_REQUIRED", "Every selected application must include the student's first name before this template can be prepared.");
-    const variantResult = familyCommunicationVariant(applicationViews);
+    const newIntake = applications.some(app => formReleaseAtLeast(app.formVersion, 40));
+    const variantResult = familyCommunicationVariant(applicationViews, newIntake);
     if (variantResult.error) throw appError(422, "FAMILY_TEMPLATE_UNAVAILABLE", variantResult.error);
     const recipientResult = familyRecipientIntersection(applications);
     const requestedEmails = [...new Set((Array.isArray(body.recipientEmails) ? body.recipientEmails : []).map(normalizeEmail).filter(Boolean))];
@@ -1482,24 +1488,26 @@ export function createService({ store, artifacts, drive, sheets, mailer, slack =
     if (!selectedEmails.length) throw appError(422, "FAMILY_RECIPIENT_REQUIRED", "Select at least one contact-permitted family recipient.");
     if (selectedEmails.some(email => !permittedByEmail.has(email))) throw appError(403, "RECIPIENT_NOT_PERMITTED", "A selected recipient is not contact-permitted across every included application.");
     const recipients = selectedEmails.map(email => permittedByEmail.get(email)).sort((left, right) => left.email.localeCompare(right.email));
-    return { invitationId, applications, applicationViews, recipients, variant: variantResult.variant, excludedRecipientCount: recipientResult.excludedCount };
+    return { invitationId, applications, applicationViews, recipients, newIntake, variant: variantResult.variant, excludedRecipientCount: recipientResult.excludedCount };
   }
 
   function buildFamilyCommunicationPreview(selection) {
+    const { newIntake } = selection;
+    const template = newIntake ? INTAKE_COMMUNICATION_TEMPLATE : FAMILY_COMMUNICATION_TEMPLATE;
     const copies = selection.recipients.map(recipient => ({
       recipientEmail: recipient.email,
       recipientName: recipient.name,
       recipientKind: recipient.kind,
-      ...renderFamilyCommunication({ applications: selection.applicationViews, recipient })
+      ...renderFamilyCommunication({ applications: selection.applicationViews, recipient, newIntake })
     }));
     const contentHash = familyCommunicationContentHash({
-      templateId: FAMILY_COMMUNICATION_TEMPLATE.id,
-      templateRevision: FAMILY_COMMUNICATION_TEMPLATE.revision,
+      templateId: template.id,
+      templateRevision: template.revision,
       invitationId: selection.invitationId,
       applications: selection.applicationViews.map(application => ({ applicationId: application.applicationId, studentFirstName: application.studentFirstName, entryYear: application.entryYear, entryLevel: application.entryLevel })),
       copies: copies.map(copy => ({ recipientEmail: copy.recipientEmail, recipientName: copy.recipientName, subject: copy.subject, text: copy.text, html: copy.html }))
     });
-    return { template: FAMILY_COMMUNICATION_TEMPLATE, variant: selection.variant, contentHash, applications: selection.applicationViews, recipients: selection.recipients, copies };
+    return { template, variant: selection.variant, contentHash, applications: selection.applicationViews, recipients: selection.recipients, copies };
   }
 
   async function previewStaffFamilyMessage(event) {
@@ -2117,7 +2125,7 @@ export function createService({ store, artifacts, drive, sheets, mailer, slack =
 
   async function submitEoi(event) {
     const definition = await ensureDefinition(store, "eoi", currentFormDefinition("eoi").formVersion);
-    const values = EOI_VALIDATORS.get(definition.formVersion)(parseBody(event).values);
+    const values = EOI_VALIDATORS.get(definition.formVersion)(parseBody(event).values, definition.formVersion, new Date(clock()));
     const now = clock();
     const requestKey = safeText(headers(event)["idempotency-key"], 200);
     if (requestKey && !/^[A-Za-z0-9._:-]{16,200}$/.test(requestKey)) throw appError(422, "INVALID_IDEMPOTENCY_KEY", "Refresh the page and submit the expression of interest again.");
@@ -2146,7 +2154,7 @@ export function createService({ store, artifacts, drive, sheets, mailer, slack =
     record.snapshotFileId = snapshot.id;
     record.snapshotStorageProvider = snapshot.storageProvider || "legacy";
     record.snapshotStorageVersionId = snapshot.storageVersionId || "";
-    const message = eoiAcknowledgement({ firstName: values.eoi_first, studentName: `${values.eoi_student_first} ${values.eoi_student_last}`, reference });
+    const message = withOpeningNotice(eoiAcknowledgement({ firstName: values.eoi_first, studentName: `${values.eoi_student_first} ${values.eoi_student_last}`, reference }), definition.formVersion);
     const submittedAudit = createAuditEvent({ workflow: "eoi", recordId: eoiId, type: "eoi.submitted", at: submittedAt, actorId: contactId });
     const contactAudit = createAuditEvent({ workflow: "operations", recordId: eoiId, type: "eoi.contact_registered", at: submittedAt, actorId: contactId });
     const operations = [
@@ -2244,8 +2252,12 @@ export function createService({ store, artifacts, drive, sheets, mailer, slack =
   }
 
   async function upgradeEditableApplication(app) {
-    if (!app || !["invited", "in_progress"].includes(app.status || "invited") || app.formVersion === currentFormDefinition("application").formVersion) return app;
-    const definition = await ensureDefinition(store, "application", currentFormDefinition("application").formVersion);
+    // Opening an existing invitation must never adopt a new intake contract.
+    // Retain the previous production upgrade path only for older unplaced drafts.
+    const previousVersion = "rosewood-application-2026.38";
+    if (!app || app.values?.entry_year || !["invited", "in_progress"].includes(app.status || "invited") ||
+        formReleaseAtLeast(app.formVersion, 38)) return app;
+    const definition = await ensureDefinition(store, "application", previousVersion);
     const updatedAt = nowIso();
     const migration = migrateEditableValues(app.values, app.formVersion, definition.formVersion);
     const next = { ...app, values: migration.values, revision: Number(app.revision || 0) + 1, updatedAt, formVersion: definition.formVersion, formDefinitionHash: definition.definitionHash, schemaVersion: definition.schemaVersion };
@@ -2371,7 +2383,7 @@ export function createService({ store, artifacts, drive, sheets, mailer, slack =
     const next = { ...app, signerControls, signatureControlRevision: Number(app.signatureControlRevision || 0) + 1, status: "pending_signatures", updatedAt: changedAt };
     const task = { tokenHash: taskHash, applicationId: app.id, guardianId: control.guardianId, guardianIndex: control.guardianIndex, email, status: "invited", requestStatus: "pending", requestGenerated: true, requestSent: false, generation: nextGeneration, revision: app.revision, revisionHash: app.revisionHash, createdAt: now, expiresAt: now + 14 * 86400_000, ttl: Math.floor((now + 30 * 86400_000) / 1000) };
     const signingUrl = `${signingPageUrl}?task=${encodeURIComponent(rawTask)}`;
-    const message = { to: email, ...signatureInvitation({ firstName: app.values[`app_guardian_${control.guardianIndex}_first`], signingUrl }), tags: { workflow: "application", message_type: operation === "signature_email_corrected" ? "signature_email_corrected" : "signature_invitation_resent", record_id: app.id }, _tracking: { kind: "signature_request", applicationId: app.id, guardianId: control.guardianId, guardianIndex: control.guardianIndex, taskTokenHash: taskHash } };
+    const message = { to: email, ...withOpeningNotice(signatureInvitation({ firstName: app.values[`app_guardian_${control.guardianIndex}_first`], signingUrl }), app.formVersion), tags: { workflow: "application", message_type: operation === "signature_email_corrected" ? "signature_email_corrected" : "signature_invitation_resent", record_id: app.id }, _tracking: { kind: "signature_request", applicationId: app.id, guardianId: control.guardianId, guardianIndex: control.guardianIndex, taskTokenHash: taskHash } };
     const result = { applicationId: app.id, guardianId: control.guardianId, status: statusContext(next), message: correctedEmail ? "The previous signing link was cancelled and a new request was sent to the corrected email address." : "A new signing link was sent. The previous link no longer works." };
     idempotency.result = result;
     const audit = createAuditEvent({ workflow: "application", recordId: app.id, invitationId: app.invitationId, type: `application.${operation}`, at: changedAt, actorType, actorId, stage: "guardian_signatures", details: { guardianId: control.guardianId, previousEmail: maskEmail(control.currentEmail), currentEmail: maskEmail(email), previousTaskRevoked: true, requestGeneration: nextGeneration } });
@@ -2460,12 +2472,13 @@ export function createService({ store, artifacts, drive, sheets, mailer, slack =
     const studentLastName = safeText(body.studentLastName, 120);
     if (!studentFirstName || !studentLastName) throw appError(422, "STUDENT_NAME_REQUIRED", "Enter the student's first and last name.");
     const applications = await getInvitationApplications(store, invitation);
-    if (applications.length >= MAX_FAMILY_APPLICATIONS && !applications.some(app => !familyApplicationSummary(app).studentName)) throw appError(422, "FAMILY_APPLICATION_LIMIT", `A family invitation can contain no more than ${MAX_FAMILY_APPLICATIONS} child applications.`);
-    const blank = applications.find(app => ["invited", "in_progress"].includes(app.status) && !familyApplicationSummary(app).studentName);
+    const blank = applications.find(app => ["invited", "in_progress"].includes(app.status) && !familyApplicationSummary(app).studentName && !app.values?.entry_year);
+    if (applications.length >= MAX_FAMILY_APPLICATIONS && !blank) throw appError(422, "FAMILY_APPLICATION_LIMIT", `A family invitation can contain no more than ${MAX_FAMILY_APPLICATIONS} child applications.`);
     const createdAt = nowIso();
     let application;
     if (blank) {
-      const definition = requireRecordDefinition(blank, "application", body);
+      requireRecordDefinition(blank, "application", body);
+      const definition = currentFormDefinition("application");
       await ensureDefinition(store, "application", definition.formVersion);
       const values = { ...(blank.values || {}), student_first: studentFirstName, student_last: studentLastName };
       const next = { ...blank, values, status: "in_progress", revision: Number(blank.revision) + 1, currentStage: "student", percentComplete: 0, updatedAt: createdAt, formVersion: definition.formVersion, formDefinitionHash: definition.definitionHash, schemaVersion: definition.schemaVersion };
@@ -2479,8 +2492,7 @@ export function createService({ store, artifacts, drive, sheets, mailer, slack =
       application = await store.saveDraft({ applicationId: blank.id, expectedRevision: blank.revision, values, screen: 2, stage: "student", percentComplete: 0, guardianCount: blank.guardianCount || 2, emergencyCount: blank.emergencyCount || 2, savedAt: createdAt, formVersion: definition.formVersion, formDefinitionHash: definition.definitionHash, schemaVersion: definition.schemaVersion, revisionRecord: applicationRevision(next, { kind: "student_started", values, savedAt: createdAt, changed: changedFields(blank.values, values) }), outboxEvents: operations.map(operation => sheetOutbox(operation, clock())), auditEvents: [audit] });
     } else {
       const source = applications.find(app => app.id === invitation.applicationId) || applications[0];
-      const sourceReference = recordFormReference(source || invitation, "application");
-      const definition = await ensureDefinition(store, "application", sourceReference.formVersion);
+      const definition = await ensureDefinition(store, "application", currentFormDefinition("application").formVersion);
       const guardianValues = Object.fromEntries(Object.entries(source?.values || {}).filter(([key]) => key.startsWith("app_guardian_0_")));
       const applicationId = id("app");
       const studentId = id("student");
@@ -2522,6 +2534,20 @@ export function createService({ store, artifacts, drive, sheets, mailer, slack =
     await ensureDefinition(store, "application", definition.formVersion);
     const incomingValues = applicationValidator(definition).sanitize(body.values);
     const values = { ...(current.values || {}), ...incomingValues };
+    // Only an actual saved placement can retain a closed year. Never trust a
+    // client-supplied version or a sibling's year as evidence of that placement.
+    if (definition.contract.entryPolicy || !current.values?.entry_year) {
+      const missing = entryErrors(incomingValues, "application", new Date(clock()));
+      if (missing.length) throw appError(422, "VALIDATION_ERROR", "Check the date of birth and select an entry year from 2028 to 2047 and a level from Prep to Year 6.", { missing });
+    } else if (previousIntake(current.values.entry_year)) {
+      if (values.entry_year !== current.values.entry_year || (current.values.entry_level && values.entry_level !== current.values.entry_level) || (!current.values.entry_level && values.entry_level && !ENTRY_POLICY.levels.includes(values.entry_level))) {
+        throw appError(409, "HISTORICAL_ENTRY", "The recorded placement is unchanged. Contact the College to discuss a different intake or year level.");
+      }
+    } else if (values.entry_level && values.entry_level !== current.values.entry_level && !ENTRY_POLICY.levels.includes(values.entry_level)) {
+      throw appError(422, "VALIDATION_ERROR", "Select Prep or Year 1 to Year 6.", { missing: ["entry_level:invalid"] });
+    } else if (values.entry_year !== current.values.entry_year && values.entry_year && !entryYearAllowed(values.entry_year)) {
+      throw appError(422, "VALIDATION_ERROR", "Select an available entry year.", { missing: ["entry_year:invalid"] });
+    }
     const guardianCount = Math.max(1, Math.min(6, Number(body.guardianCount || 1)));
     const emergencyCount = Math.max(2, Math.min(6, Number(body.emergencyCount || 2)));
     const saveMode = ["autosave", "navigation", "save_and_close", "submission"].includes(body.saveMode) ? body.saveMode : "navigation";
@@ -2586,7 +2612,7 @@ export function createService({ store, artifacts, drive, sheets, mailer, slack =
     const signedAt = nowIso();
     const serverSigningDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Melbourne", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(signedAt));
     const submissionValues = formReleaseAtLeast(definition.formVersion, 7) ? { ...app.values, application_signature_date: serverSigningDate } : app.values;
-    const values = applicationValidator(definition).validate(submissionValues, guardianCount, app.emergencyCount || 2, definition.formVersion);
+    const values = applicationValidator(definition).validate(submissionValues, guardianCount, app.emergencyCount || 2, definition.formVersion, new Date(clock()));
     const additionalSignatureRecipients = additionalGuardianSignatureRecipients(values, guardianCount, definition.formVersion);
     if (!(app.documents?.birth_certificate || []).length) throw appError(422, "DOCUMENT_REQUIRED", "Upload the student's birth certificate before submitting.", { missing: ["birth_certificate"] });
     const unsafeDocuments = Object.values(app.documents || {}).flat().filter(document => document.malwareScanStatus !== "no_threats_found" && !(allowUnscannedGoogleDocuments && document.storageProvider === "google_drive"));
@@ -2620,7 +2646,7 @@ export function createService({ store, artifacts, drive, sheets, mailer, slack =
       signatureTasks.push(task);
       Object.assign(signerControls[index], { taskTokenHash: taskHash, requestGenerated: true, requestStatus: "pending", requestGeneration: 1, requestCreatedAt: signedAt });
       const signingUrl = `${signingPageUrl}?task=${encodeURIComponent(rawTask)}`;
-      taskEmails.push({ to: email, ...signatureInvitation({ firstName: recipient.firstName, studentName: `${values.student_first} ${values.student_last}`, signingUrl }), tags: { workflow: "application", message_type: "signature_invitation", record_id: app.id }, _tracking: { kind: "signature_request", applicationId: app.id, guardianId, guardianIndex: index, taskTokenHash: taskHash } });
+      taskEmails.push({ to: email, ...withOpeningNotice(signatureInvitation({ firstName: recipient.firstName, studentName: `${values.student_first} ${values.student_last}`, signingUrl }), app.formVersion), tags: { workflow: "application", message_type: "signature_invitation", record_id: app.id }, _tracking: { kind: "signature_request", applicationId: app.id, guardianId, guardianIndex: index, taskTokenHash: taskHash } });
     }
     const requiredSignatureCount = signerControls.filter(control => control.signatureRequired).length;
     const requiresStaffReview = signerControls.some(control => control.signatureStatus === "suppressed");
@@ -2644,7 +2670,7 @@ export function createService({ store, artifacts, drive, sheets, mailer, slack =
       emailEvent({ messageType: "application_submitted", workflow: "application", recordId: app.id, recipientEmail: app.recipientEmail, at: signedAt }),
       ...taskEmails.map(mail => emailEvent({ messageType: "signature_invitation", workflow: "application", recordId: app.id, recipientEmail: mail.to, at: signedAt }))
     ];
-    const confirmation = applicationSubmitted({ firstName: values.app_guardian_0_first, studentName: `${values.student_first} ${values.student_last}`, reference, pendingSignatures: status !== "submitted" });
+    const confirmation = withOpeningNotice(applicationSubmitted({ firstName: values.app_guardian_0_first, studentName: `${values.student_first} ${values.student_last}`, reference, pendingSignatures: status !== "submitted" }), app.formVersion);
     const emailEvents = [emailOutbox({ to: app.recipientEmail, ...confirmation, tags: { workflow: "application", message_type: "submitted", record_id: app.id } }, clock()), ...taskEmails.map(mail => emailOutbox(mail, clock()))];
     const slackNotifications = slackStatusNotifications(slack, next, clock());
     try {
@@ -2755,7 +2781,7 @@ export function createService({ store, artifacts, drive, sheets, mailer, slack =
     const emails = [];
     if (status === "submitted") {
       for (const recipient of signerControls.filter(item => item.contactPermission)) {
-        if (recipient.currentEmail) emails.push(emailOutbox({ to: recipient.currentEmail, ...applicationComplete({ firstName: app.values[`app_guardian_${recipient.guardianIndex}_first`], studentName: `${app.values.student_first} ${app.values.student_last}`, reference: app.reference }), tags: { workflow: "application", message_type: "complete", record_id: app.id } }, clock()));
+        if (recipient.currentEmail) emails.push(emailOutbox({ to: recipient.currentEmail, ...withOpeningNotice(applicationComplete({ firstName: app.values[`app_guardian_${recipient.guardianIndex}_first`], studentName: `${app.values.student_first} ${app.values.student_last}`, reference: app.reference }), app.formVersion), tags: { workflow: "application", message_type: "complete", record_id: app.id } }, clock()));
       }
     }
     const slackNotifications = slackStatusNotifications(slack, next, clock());

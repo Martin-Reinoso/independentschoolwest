@@ -1,5 +1,7 @@
 # Rosewood V6 Backend
 
+> [2028 intake release and recovery guidance](../NEW-INTAKE-2028.md) · New EOIs 2026.39 and Applications 2026.40. Earlier entries below describe prior releases. Existing offers remain separate.
+
 Offer acceptance also uses the existing two Slack routes: non-final signatures to private `#enrolments-committee`, completed required signatures to `#enrolments`. See [notification semantics and recovery](../post-offer/OFFER-SLACK-NOTIFICATIONS-2026-11-08.md).
 
 ## Current acceptance workflow

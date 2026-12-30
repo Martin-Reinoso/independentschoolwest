@@ -1,3 +1,5 @@
+import { entryErrors } from "./entry-policy.mjs";
+
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -108,13 +110,14 @@ function cleanValue(value) {
   return safeText(value, MAX_LONG_TEXT);
 }
 
-export function validateEoi(input) {
+export function validateEoi(input, formVersion = "rosewood-eoi-2026.39", now = new Date()) {
   if (!input || Array.isArray(input) || typeof input !== "object") throw validationError("Provide the EOI answers as an object.");
   const unexpected = Object.keys(input).filter(key => !EOI_FIELDS.includes(key));
   const values = Object.fromEntries(EOI_FIELDS.map(key => [key, cleanValue(input[key])]).filter(([, value]) => truthy(value)));
   const missing = EOI_REQUIRED.filter(key => !truthy(values[key]));
   if (values.eoi_needs === "Yes" && !truthy(values.eoi_need_category)) missing.push("eoi_need_category");
   if (!EMAIL_PATTERN.test(normalizeEmail(values.eoi_email))) missing.push("eoi_email:invalid");
+  if (formReleaseAtLeast(formVersion, 39)) missing.push(...entryErrors(values, "eoi", now));
   if (!DATE_PATTERN.test(values.eoi_dob || "")) missing.push("eoi_dob:invalid");
   if (unexpected.length || missing.length) throw validationError("Complete the required EOI information.", { unexpected, missing: [...new Set(missing)] });
   values.eoi_email = normalizeEmail(values.eoi_email);
@@ -141,13 +144,14 @@ export function contactPermissionAllowed(value, formVersion = "rosewood-applicat
   return !["No", "No, do not contact them", CONTACT_PERMISSION_NO].includes(String(value || "").trim());
 }
 
-export function validateApplicationForSubmission(input, guardianCount = 1, emergencyCount = 2, formVersion = "rosewood-application-2026.6") {
+export function validateApplicationForSubmission(input, guardianCount = 1, emergencyCount = 2, formVersion = "rosewood-application-2026.6", now = new Date()) {
   const values = sanitizeApplication(input);
   const v8 = formReleaseAtLeast(formVersion, 8);
   const v14 = formReleaseAtLeast(formVersion, 14);
   const v7OrLater = formReleaseAtLeast(formVersion, 7);
   const requiredFields = v14 ? APPLICATION_V14_REQUIRED_FIELDS : v8 ? APPLICATION_V8_REQUIRED_FIELDS : v7OrLater ? APPLICATION_V7_REQUIRED_FIELDS : APPLICATION_REQUIRED_FIELDS;
   const missing = requiredFields.filter(key => !truthy(values[key]));
+  if (formReleaseAtLeast(formVersion, 40)) missing.push(...entryErrors(values, "application", now));
   for (let index = 0; index < Math.max(1, Math.min(MAX_GUARDIANS, Number(guardianCount))); index += 1) {
     const prefix = `app_guardian_${index}_`;
     const requiredGuardianSuffixes = ["first", "last", "mobile", "relationship", "contact_type", "sms", "healthcare", "address", "suburb", "state", "postcode", "country", "occupation_group", "occupation", "school_education", "further_education", "birth_country", "nationality", "languages", "residency", "indigenous", ...(v7OrLater ? ["marital", "religion"] : ["ethnicity"] )];

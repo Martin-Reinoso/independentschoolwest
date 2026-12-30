@@ -1,5 +1,7 @@
 # V6 Testing
 
+> [2028 intake release and recovery guidance](NEW-INTAKE-2028.md) · New EOIs 2026.39 and Applications 2026.40. Earlier entries below describe prior releases. Existing offers remain separate.
+
 ## Offer signing arrangements — 8 November 2026
 
 The main carer can receive/sign an offer while another required guardian has a contact
