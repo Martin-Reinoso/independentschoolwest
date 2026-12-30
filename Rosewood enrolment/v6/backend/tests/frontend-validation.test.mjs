@@ -41,7 +41,7 @@ test("V6.8 exposes the revised responsive application experience without retired
   assert.match(css, /\.child-application-card/);
   assert.match(css, /@media \(max-width: 760px\)/);
   assert.match(source, /Year the student will commence at Rosewood College/);
-  assert.match(source, /value: "2027"/);
+  assert.match(source, /String\(2028 \+ index\)/);
   assert.match(source, /const countryCodes = \[/);
   assert.ok((source.match(/"[A-Z]{2}"/g) || []).length >= 249);
   assert.match(source, /list: "country-list"/);
@@ -294,7 +294,7 @@ test("V6.14 applies the approved family feedback without weakening verification 
   assert.match(source, /This code is valid for \$\{minutes\}:\$\{remainder\}/);
   assert.match(source, /The resend delay below does not shorten this time/);
   assert.match(source, /label: "Foundation \(Prep\)"/);
-  assert.doesNotMatch(source.slice(source.indexOf("const entryLevels"), source.indexOf("const currentLevels")), /Year 6/);
+  assert.match(source.slice(source.indexOf("const entryLevels"), source.indexOf("const currentLevels")), /Year 6/);
   assert.doesNotMatch(source.slice(source.indexOf("const currentSchools"), source.indexOf("const needCategories")), /Our Lady of Rosary|St Mary's/);
   assert.match(studentSource, /future_sibling_count.*type: "number"/);
   assert.match(studentSource, /Student's Nationality and Citizenship/);
@@ -346,7 +346,7 @@ test("guardian signing renders the complete server-provided application review",
   assert.match(source, /value="\$\{melbourneDate\(\)\}"/);
   assert.doesNotMatch(source, /new Date\(\)\.toISOString\(\)\.slice\(0, 10\)/);
   assert.match(await readFile(new URL("../../../../pages/rosewood-enrolment-v6.js", import.meta.url), "utf8"), /rosewood-application-2026\.21/);
-  assert.match(await readFile(new URL("../../../../pages/rosewood-enrolment-v6.html", import.meta.url), "utf8"), /rosewood-enrolment-v6\.js\?v=42/);
+  assert.match(await readFile(new URL("../../../../pages/rosewood-enrolment-v6.html", import.meta.url), "utf8"), /rosewood-enrolment-v6\.js\?v=44/);
   assert.match(html, /rosewood-application-sign-v6\.css\?v=2/);
   assert.match(html, /rosewood-application-sign-v6\.js\?v=6/);
   assert.match(css, /\.application-review-section/);

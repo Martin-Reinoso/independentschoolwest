@@ -11,8 +11,8 @@ const publicBodies = new Map([
   ["/", "Connect with Rosewood College pages/discover-rosewood-forms.js application-link-form community-contact-form"],
   ["/discover-rosewood.html", "url=/ Continue to Rosewood College https://ffe.org.au/"],
   ["/pages/discover-rosewood-forms.js", "/v6/application-link-requests /v6/community-enquiries idempotency-key"],
-  ["/pages/rosewood-enrolment-v6.html", "Rosewood College rosewood-enrolment-v6.css rosewood-enrolment-v6.js"],
-  ["/pages/rosewood-enrolment-v6.js", "eoi-address-search /v6/eoi/config google_places"],
+  ["/pages/rosewood-enrolment-v6.html", "campus readiness rosewood-fee-calculator.html Rosewood College rosewood-enrolment-v6.css rosewood-enrolment-v6.js"],
+  ["/pages/rosewood-enrolment-v6.js", "rosewood-application-2026.40 2028 + index Year 6 eoi-address-search /v6/eoi/config google_places"],
   ["/pages/rosewood-enrolment-v6.css", ".address-lookup .address-lookup-widget"],
   ["/pages/rosewood-application-sign-v6.html", "Rosewood College rosewood-application-sign-v6.js"],
   ["/pages/rosewood-application-sign-v6.js", "signatures/request-code signatures/submit"],
@@ -42,8 +42,8 @@ function healthyFetch({ breakPublicAsset = false, omitAddressKey = false, omitCo
       return response({
         status: "ok",
         formVersions: {
-          eoi: "rosewood-eoi-2026.37",
-          application: "rosewood-application-2026.38",
+          eoi: "rosewood-eoi-2026.39",
+          application: "rosewood-application-2026.40",
           applicationLinkRequest: "rosewood-application-link-request-2026.1",
           communityEnquiry: "rosewood-community-enquiry-2026.1"
         },

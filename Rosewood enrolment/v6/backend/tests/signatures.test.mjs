@@ -160,7 +160,7 @@ test("guardian review contains the complete human-readable frozen application wi
     student_religion: "Other",
     student_religion_other: "Religion marker",
     current_level: "Early Years / Kinder",
-    entry_year: "2027",
+    entry_year: "2028",
     entry_level: "Foundation",
     current_school: "Other",
     current_school_other: "School marker",

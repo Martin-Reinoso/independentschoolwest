@@ -33,11 +33,11 @@ const PUBLIC_ASSETS = [
   },
   {
     path: "/pages/rosewood-enrolment-v6.html?workflow=eoi",
-    markers: ["Rosewood College", "rosewood-enrolment-v6.css", "rosewood-enrolment-v6.js"]
+    markers: ["campus readiness", "rosewood-fee-calculator.html", "Rosewood College", "rosewood-enrolment-v6.css", "rosewood-enrolment-v6.js"]
   },
   {
     path: "/pages/rosewood-enrolment-v6.js",
-    markers: ["eoi-address-search", "/v6/eoi/config", "google_places"]
+    markers: ["rosewood-application-2026.40", "2028 + index", "Year 6", "eoi-address-search", "/v6/eoi/config", "google_places"]
   },
   {
     path: "/pages/rosewood-enrolment-v6.css",

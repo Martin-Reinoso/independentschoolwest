@@ -1,5 +1,7 @@
 # Rosewood Enrolment V6
 
+> [2028 intake release and recovery guidance](NEW-INTAKE-2028.md) · New EOIs 2026.39 and Applications 2026.40. Earlier entries below describe prior releases. Existing offers remain separate.
+
 Current staff interface: [child-level offer selection and visible send progress](post-offer/OFFER-WORKSPACE-2026-11-11.md). EOI 2026.37 / Application 2026.38 preserve earlier question contracts and agreement 2026.7.
 
 Current backend addition: [approved offer year levels](post-offer/OFFER-PLACEMENT-2026-11-10.md), separate from signed Application answers.

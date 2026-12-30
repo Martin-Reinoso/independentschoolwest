@@ -1,5 +1,7 @@
 # V6.6 Parent/Guardian And Signature Question Matrix
 
+> [2028 intake release and recovery guidance](NEW-INTAKE-2028.md) · New EOIs 2026.39 and Applications 2026.40. Earlier entries below describe prior releases. Existing offers remain separate.
+
 ## Current acceptance workflow
 
 Families accept the provisional offer and terms now; financial choices come later.

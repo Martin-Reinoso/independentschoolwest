@@ -33,7 +33,7 @@ test("direct invitation requires a parent or guardian first name", async () => {
 });
 
 test("explicit EOI link prefills names and records source_eoi_id", async () => {
-  const eoi = { id: "eoi-1", contactId: "contact-1", studentId: "student-1", submittedAt: "2026-08-01T00:00:00Z", values: { eoi_email: "family@example.com", eoi_first: "Alex", eoi_last: "Example", eoi_mobile: "0400000000", eoi_student_first: "Avery", eoi_student_last: "Example", eoi_dob: "2020-01-01", eoi_gender: "Female", eoi_religion: "Catholic", eoi_year: "2027", eoi_level: "Foundation", eoi_current_school: "*Not At School", eoi_current_year: "Not at School", eoi_needs: "No", eoi_need_category: "", eoi_title: "Ms", eoi_relationship: "Mother", eoi_address: "1 Street", eoi_suburb: "Melbourne", eoi_state: "Victoria", eoi_postcode: "3000", eoi_country: "Australia" } };
+  const eoi = { id: "eoi-1", contactId: "contact-1", studentId: "student-1", submittedAt: "2026-08-01T00:00:00Z", values: { eoi_email: "family@example.com", eoi_first: "Alex", eoi_last: "Example", eoi_mobile: "0400000000", eoi_student_first: "Avery", eoi_student_last: "Example", eoi_dob: "2020-01-01", eoi_gender: "Female", eoi_religion: "Catholic", eoi_year: "2028", eoi_level: "Foundation", eoi_current_school: "*Not At School", eoi_current_year: "Not at School", eoi_needs: "No", eoi_need_category: "", eoi_title: "Ms", eoi_relationship: "Mother", eoi_address: "1 Street", eoi_suburb: "Melbourne", eoi_state: "Victoria", eoi_postcode: "3000", eoi_country: "Australia" } };
   const store = new InvitationStore(eoi);
   const result = await createApplicationInvitation({ store, recipientEmail: "family@example.com", sourceEoiId: "eoi-1", applicationUrl: "https://ffe.org.au/form", clock });
   assert.equal(result.sourceEoiId, "eoi-1");
@@ -55,7 +55,7 @@ test("invitation emails use the approved direct and EOI-linked variants", () => 
   const applicationUrl = "https://ffe.org.au/form?invite=private-token";
   const signingUrl = "https://ffe.org.au/sign?task=private-token";
   const application = applicationInvitation({ firstName: "Alex", invitationUrl: applicationUrl, expiresAt: "4 September 2026", linked: false });
-  const linked = applicationInvitation({ firstName: "Alex", studentName: "Avery Example", entryLevel: "Foundation", entryYear: "2027", invitationUrl: applicationUrl, expiresAt: "4 September 2026", linked: true });
+  const linked = applicationInvitation({ firstName: "Alex", studentName: "Avery Example", entryLevel: "Foundation", entryYear: "2028", invitationUrl: applicationUrl, expiresAt: "4 September 2026", linked: true });
   const signature = signatureInvitation({ firstName: "Alex", studentName: "Avery", signingUrl });
   const signatureExplanation = "You are receiving this email because you were listed as a parent or guardian in a Rosewood College Application for Enrolment and your signature has been requested. Please use the private link below to verify your email, review the application and provide your signature. If you did not expect this request, please do not sign or forward the link and contact enrolment@ffe.org.au.";
   assert.equal(application.subject, "Invitation to Apply for Enrolment at Rosewood College");
@@ -64,7 +64,7 @@ test("invitation emails use the approved direct and EOI-linked variants", () => 
   assert.match(application.text, /same email address that received this invitation/);
   assert.match(application.text, /Rosewood College Enrolment Team/);
   assert.match(application.text, /expires on 4 September 2026/);
-  assert.match(linked.text, /expressed interest in Foundation, 2027 at Rosewood College for your child Avery Example/);
+  assert.match(linked.text, /expressed interest in Foundation, 2028 at Rosewood College for your child Avery Example/);
   assert.match(linked.text, /prefill parts of the application/);
   assert.doesNotMatch(application.html, /copy and paste this private link into your browser/i);
   assert.equal(application.html.split(applicationUrl).length - 1, 1);
@@ -81,4 +81,17 @@ test("invitation email escapes names before rendering HTML", () => {
   const message = applicationInvitation({ firstName: "<Alex>", invitationUrl: "https://ffe.org.au/form", expiresAt: "4 September 2026", linked: false });
   assert.doesNotMatch(message.html, /Dear <Alex>/);
   assert.match(message.html, /Dear &lt;Alex&gt;/);
+});
+
+test("earlier EOI remains linked without assuming a new placement", async () => {
+  const eoi = { id: "eoi-1", contactId: "contact-1", studentId: "student-1", values: { eoi_email: "family@example.com", eoi_first: "Alex", eoi_student_first: "Avery", eoi_year: "2027", eoi_level: "Foundation" } };
+  const store = new InvitationStore(structuredClone(eoi));
+  await createApplicationInvitation({ store, recipientEmail: "family@example.com", sourceEoiId: eoi.id, applicationUrl: "https://ffe.org.au/form", clock });
+  assert.deepEqual(store.eoi, eoi);
+  assert.equal(store.created.application.sourceEoiId, eoi.id);
+  assert.equal(store.created.application.values.entry_year, undefined);
+  assert.equal(store.created.application.values.entry_level, undefined);
+  const message = store.created.outboxEvents.find(event => event.kind === "email").payload;
+  assert.match(message.text, /2028/);
+  assert.doesNotMatch(message.html, /Foundation, 2027/);
 });

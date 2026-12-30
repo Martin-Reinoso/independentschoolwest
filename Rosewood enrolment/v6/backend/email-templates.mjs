@@ -1,3 +1,11 @@
+import { OPENING_NOTICE } from "./entry-policy.mjs";
+
+export function withOpeningNotice(message, formVersion) {
+  if (!["rosewood-application-2026.40", "rosewood-eoi-2026.39"].includes(formVersion)) return message;
+  const notice = `<p>${htmlEscape(OPENING_NOTICE)}</p>`;
+  return { ...message, text: message.text + "\n\n" + OPENING_NOTICE, html: message.html.replace("</h1>", "</h1>" + notice) };
+}
+
 function frame(content, { privateFooter = true } = {}) {
   const footer = privateFooter ? '<hr style="border:0;border-top:1px solid #e4ded3;margin:28px 0"><p style="font-size:13px;color:#566070">This is a private enrolment message. If you did not expect it, reply to enrolment@ffe.org.au.</p>' : "";
   return `<!doctype html><html><body style="margin:0;background:#f4f1e9;font-family:Arial,sans-serif;color:#14233d"><div style="max-width:640px;margin:0 auto;padding:32px 20px"><div style="background:#fff;border:1px solid #ddd4c4;border-radius:16px;padding:32px"><p style="margin:0 0 20px;font:700 13px Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#a84b34">Rosewood College</p>${content}${footer}</div></div></body></html>`;

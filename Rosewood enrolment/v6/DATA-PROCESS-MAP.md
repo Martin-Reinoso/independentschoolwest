@@ -1,5 +1,7 @@
 # Rosewood V6 Application Workflow and Data Process Map
 
+> [2028 intake release and recovery guidance](NEW-INTAKE-2028.md) · New EOIs 2026.39 and Applications 2026.40. Earlier entries below describe prior releases. Existing offers remain separate.
+
 ## 8 November 2026 conditional-offer candidate
 
 Not deployed: staff family/child selection → exact email/PDF/agreement preview → explicit reviewed family issue → one primary offer email with letter plus separate required-guardian requests → private email OTP → authorised child selector → concise terms/policy readers → independent per-child signatures → signed_conditional. Staff track queued/sent/delivered, verified portal/child access and signature completion independently. No acceptance-stage uploads. This does not create an enrolled/commenced status or payment obligation by itself. See [candidate architecture and limits](POST-OFFER-IMPLEMENTATION-2026-11-08.md); the older V6 preview routes remain unchanged.

@@ -7,7 +7,7 @@ function validEoi() {
     eoi_first: "Alex", eoi_last: "Example", eoi_relationship: "Mother", eoi_email: " ALEX@EXAMPLE.COM ", eoi_mobile: "0400000000",
     eoi_address: "1 Example Street", eoi_suburb: "Melbourne", eoi_postcode: "3000", eoi_country: "Australia",
     eoi_student_first: "Avery", eoi_student_last: "Example", eoi_dob: "2020-01-02", eoi_gender: "Female", eoi_religion: "No Religion",
-    eoi_year: "2027", eoi_level: "Foundation", eoi_needs: "No", eoi_family_connection: "New Family", eoi_other_children: "No",
+    eoi_year: "2028", eoi_level: "Foundation", eoi_needs: "No", eoi_family_connection: "New Family", eoi_other_children: "No",
     eoi_discovery: "School Website"
   };
 }
@@ -159,4 +159,18 @@ test("V8 survey answers remain optional", () => {
   delete values.previous_school_attended;
   for (const field of APPLICATION_SURVEY_FIELDS) delete values[field];
   assert.equal(validateApplicationForSubmission(values, 1, 2, "rosewood-application-2026.8").student_first, "Synthetic");
+});
+
+test("current EOI validates the full intake window and Melbourne dates without changing legacy contracts", () => {
+  const now = new Date("2026-12-30T13:01:00Z");
+  for (const eoi_year of ["2028", "2029", "2046", "2047"]) {
+    for (const eoi_level of ["Foundation", "Year 1", "Year 2", "Year 3", "Year 4", "Year 5", "Year 6"]) {
+      assert.equal(validateEoi({ ...validEoi(), eoi_year, eoi_level }).eoi_level, eoi_level);
+    }
+  }
+  for (const [key, value] of [["eoi_year", "2027"], ["eoi_year", "2048"], ["eoi_year", "2028x"], ["eoi_level", "Year 7"], ["eoi_dob", "2023-02-29"], ["eoi_dob", "2027-01-01"]]) {
+    assert.throws(() => validateEoi({ ...validEoi(), [key]: value }, undefined, now), e => e.details.missing.includes(key + ":invalid"));
+  }
+  for (const eoi_dob of ["2024-02-29", "2026-12-31"]) assert.equal(validateEoi({ ...validEoi(), eoi_dob }, undefined, now).eoi_dob, eoi_dob);
+  assert.equal(validateEoi({ ...validEoi(), eoi_year: "2027" }, "rosewood-eoi-2026.37").eoi_year, "2027");
 });
